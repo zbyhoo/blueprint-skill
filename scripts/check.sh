@@ -124,6 +124,7 @@ check_json() {
     fail "json parse: no JSON files found under .claude-plugin/, .codex-plugin/, .agents/plugins/"
     return
   fi
+  files+=(package.json)
 
   local -a invalid=()
   for f in "${files[@]}"; do
@@ -145,7 +146,8 @@ check_versions() {
     return
   fi
 
-  local plugin_ver meta_ver mp_ver codex_ver
+  local plugin_ver meta_ver mp_ver codex_ver pi_ver
+  pi_ver="$(jq -r '.version // empty' package.json 2>/dev/null || true)"
   plugin_ver="$(jq -r '.version // empty' .claude-plugin/plugin.json 2>/dev/null || true)"
   meta_ver="$(jq -r '.metadata.version // empty' .claude-plugin/marketplace.json 2>/dev/null || true)"
   mp_ver="$(jq -r '.plugins[0].version // empty' .claude-plugin/marketplace.json 2>/dev/null || true)"
@@ -154,7 +156,9 @@ check_versions() {
   local report
   report=".claude-plugin/plugin.json .version=${plugin_ver} .claude-plugin/marketplace.json .metadata.version=${meta_ver} .claude-plugin/marketplace.json .plugins[0].version=${mp_ver} .codex-plugin/plugin.json .version=${codex_ver}"
 
-  if [ "$plugin_ver" = "$meta_ver" ] &&
+  report="$report package.json .version=${pi_ver}"
+  if [ "$plugin_ver" = "$pi_ver" ] &&
+    [ "$plugin_ver" = "$meta_ver" ] &&
     [ "$plugin_ver" = "$mp_ver" ] &&
     [ "$plugin_ver" = "$codex_ver" ] &&
     [[ "$plugin_ver" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -170,7 +174,8 @@ check_names() {
     return
   fi
 
-  local n_plugin n_market n_codex n_agents
+  local n_plugin n_market n_codex n_agents n_pi
+  n_pi="$(jq -r '.name // empty' package.json 2>/dev/null || true)"
   n_plugin="$(jq -r '.name // empty' .claude-plugin/plugin.json 2>/dev/null || true)"
   n_market="$(jq -r '.plugins[0].name // empty' .claude-plugin/marketplace.json 2>/dev/null || true)"
   n_codex="$(jq -r '.name // empty' .codex-plugin/plugin.json 2>/dev/null || true)"
@@ -179,7 +184,9 @@ check_names() {
   local report
   report=".claude-plugin/plugin.json .name=${n_plugin} .claude-plugin/marketplace.json .plugins[0].name=${n_market} .codex-plugin/plugin.json .name=${n_codex} .agents/plugins/marketplace.json .plugins[0].name=${n_agents}"
 
-  if [ "$n_plugin" = "blueprint-skill" ] &&
+  report="$report package.json .name=${n_pi}"
+  if [ "$n_pi" = "blueprint-skill" ] &&
+    [ "$n_plugin" = "blueprint-skill" ] &&
     [ "$n_market" = "blueprint-skill" ] &&
     [ "$n_codex" = "blueprint-skill" ] &&
     [ "$n_agents" = "blueprint-skill" ]; then
@@ -293,6 +300,19 @@ check_install_test() {
   fi
 }
 
+check_pi() {
+  if ! command -v pi >/dev/null 2>&1; then
+    skip "Pi package test (pi not on PATH)"
+    return
+  fi
+  local out
+  if out="$(bash tests/pi_test.sh 2>&1)"; then
+    pass "Pi package install, skill commands and interactive picker"
+  else
+    fail "Pi package test: ${out}"
+  fi
+}
+
 check_claude_validate() {
   if ! command -v claude >/dev/null 2>&1; then
     skip "claude plugin validate (claude not on PATH)"
@@ -338,6 +358,7 @@ CHECKS=(
   check_shared_format
   check_install_syntax
   check_install_test
+  check_pi
   check_claude_validate
   check_shellcheck
 )

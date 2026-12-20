@@ -15,8 +15,8 @@ any saved blueprint file in English so it stays portable across tools and
 teammates.
 
 **Never ask the user anything during a run.** Do not call
-`AskUserQuestion` or any other interactive picker, do not pose a question
-in your message text, and do not end your final message with a question.
+`blueprint_question`, `AskUserQuestion` or any other picker. Do not pose
+a question in your message text or end your final message with one.
 Whenever you notice you want to ask something, turn it into an entry
 under "Assumptions" instead. The only exception is "When the User
 Reviews" below, where a person is present by definition.

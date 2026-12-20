@@ -1,0 +1,19 @@
+{
+  "name": "blueprint-skill",
+  "version": "0.3.0",
+  "description": "Plan with an interactive interview or an unattended auto-blueprint, then execute the saved tasks with verification in Pi.",
+  "author": "Zbigniew Kominek",
+  "license": "MIT",
+  "repository": "github:zbyhoo/blueprint-skill",
+  "keywords": ["pi-package", "planning", "blueprint", "skills"],
+  "files": ["skills", "extensions/blueprint-question.ts"],
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*",
+    "typebox": "*"
+  },
+  "pi": {
+    "skills": ["./skills"],
+    "extensions": ["./extensions/blueprint-question.ts"]
+  }
+}

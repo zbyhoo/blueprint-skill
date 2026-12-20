@@ -3,8 +3,7 @@
 Three [Agent Skills](https://agentskills.io/specification) that turn an idea
 into a written implementation blueprint - through an interview, or
 unattended with every assumption written down - and then execute that
-blueprint task by task. They work the same way in **Claude Code** and
-**Codex CLI**.
+blueprint task by task. They work in **Claude Code**, **Codex CLI** and **Pi**.
 
 > **Based on [superpowers](https://github.com/obra/superpowers) v6.3.0**
 > (commit `b36e082`, 2026-08-12) by Jesse Vincent (obra). The planning
@@ -35,13 +34,35 @@ neither an agent nor a human skimming skill names could tell them apart.
 
 ## Install
 
-Use either the plugin install or `install.sh`, not both. Using both
-registers every skill twice.
+### Pi package
 
-### As a plugin (recommended)
+Install all three skills and the interactive question picker together
+with [Pi's package manager](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/packages.md).
 
-The repo is its own single-plugin marketplace for both tools, so no clone is
-needed.
+```bash
+pi install git:github.com/zbyhoo/blueprint-skill
+```
+
+For local development, run `pi install "$PWD"` from the root of this
+clone instead. Pi loads the working tree directly. Start Pi or run
+`/reload` in an existing session. Use `pi list` to check the installation.
+
+Try these commands in Pi, substituting the path of a saved blueprint
+in the last example.
+
+```text
+/skill:blueprint Add a --verbose flag to the CLI
+/skill:auto-blueprint Add CSV export to the reports page
+/skill:execute-blueprint docs/blueprints/2026-01-15-verbose-flag.md
+```
+
+The package uses Pi's built-in libraries. It needs no separate question
+extension. To remove it, run `pi remove` with the same source you installed.
+
+### Claude Code and Codex CLI plugins (recommended)
+
+The repo is its own single-plugin marketplace for both tools. Choose one
+installation method per tool to avoid registering each skill twice.
 
 Claude Code:
 
@@ -65,7 +86,7 @@ Manifests live in `.claude-plugin/` (Claude Code) and `.codex-plugin/` +
 `.agents/plugins/` (Codex). `skills/` is the single source of truth; the
 manifests don't duplicate skill content.
 
-### From a clone (symlinks, for hacking on the skills)
+### Claude Code and Codex CLI from a clone (symlinks)
 
 Requires `bash`. Clone the repo somewhere permanent (the skills are
 symlinked from the clone, not copied), then run:
@@ -103,7 +124,7 @@ autocomplete.
 
 The `blueprint` and `auto-blueprint` skills only run when you ask for them explicitly; they never start on their own for ordinary coding tasks.
 
-Just ask, in either tool:
+You can also ask in natural language in all three tools.
 
 > "Blueprint this feature: add a `--verbose` flag to the CLI."
 
@@ -149,15 +170,21 @@ as a notice, and then carries on.
 
 ### Multiple-choice questions
 
-In Claude Code, both skills ask multiple-choice questions (a design
-trade-off, or what to do about a blocker) through the built-in
-`AskUserQuestion` picker: an option per choice, each with a short label
-and a description carrying the trade-off, the recommended option listed
-first. In Codex and other harnesses without that picker, the same
-question falls back to plain text (the options listed in the message,
-with a stated recommendation), so the interview behaves the same either
-way, just rendered differently. Open-ended questions (no fixed set of
-options) are always plain text, in both tools.
+`blueprint` and `execute-blueprint` ask one question at a time through
+Claude Code's `AskUserQuestion` or the Pi package's `blueprint_question`.
+Each choice has a short label and a description of its consequences.
+When the assistant recommends an option, it marks it and puts it first.
+
+In the Pi terminal, use ↑/↓ to move and Enter to choose. For multiple
+selections, toggle choices with Space and submit with Enter. Select the
+last row (✎) to type your own answer. In a multiple-selection question,
+Enter submits your text together with the checked choices. Esc returns
+from editing to the list. Esc on the list cancels the question and
+leaves the decision open.
+
+Open-ended questions go in chat. Without a picker, including outside
+Pi's terminal UI, the assistant lists choices in chat. `auto-blueprint`
+generates the plan without any questions.
 
 ## Configuration
 
@@ -167,18 +194,23 @@ options) are always plain text, in both tools.
   and it will use that instead. This is a convention in the skill's
   instructions, not a config file.
 - **Language:** skill instructions are written in English for portability,
-  but both skills tell the assistant to respond in the user's own language.
+  but all three skills tell the assistant to respond in the user's own language.
 
 ## Development
 
 ### Checks
 
 Run `./scripts/check.sh` before every commit. It checks that plugin JSON
-parses, the four version fields agree and look like X.Y.Z, plugin names
+parses, the five version fields agree and look like X.Y.Z, plugin names
 are `blueprint-skill`, each `skills/*/SKILL.md` has valid frontmatter,
 the blueprint-writing rules shared by `blueprint` and `auto-blueprint`
-are identical, and `install.sh` is syntactically valid; `claude plugin
+are identical, and `install.sh` is syntactically valid. `claude plugin
 validate` and shellcheck run when those tools are on PATH.
+
+When Pi is on PATH, the checks also run `bash tests/pi_test.sh`.
+It installs the local package in a temporary profile, loads each skill
+with an argument using Pi's scripted test provider, and exercises the
+picker with simulated keystrokes. It runs offline without credentials.
 
 `skills/auto-blueprint/SKILL.md` repeats the blueprint-writing rules of
 `skills/blueprint/SKILL.md` (from `**File map before tasks:**` up to
@@ -188,17 +220,17 @@ differ.
 
 ### Versioning and releases
 
-The version lives in four fields: `.claude-plugin/plugin.json` `.version`,
+The version lives in `package.json` `.version`, `.claude-plugin/plugin.json` `.version`,
 `.claude-plugin/marketplace.json` `.metadata.version` and
 `.plugins[0].version`, and `.codex-plugin/plugin.json` `.version`. Any
-commit that changes files under `skills/` or a plugin manifest bumps the
-patch version in all four fields in that same commit (main is the release
+commit that changes files under `skills/`, `extensions/` or a plugin manifest bumps the
+patch version in all five fields in that same commit (main is the release
 channel for both marketplaces, and plugin installs are cached by version,
 so an unbumped change never reaches plugin users). A commit that adds a
 skill or another new feature bumps the minor version instead. Bigger or
 behaviour-changing releases also get a git tag created with
 `claude plugin tag` (format `blueprint-skill--vX.Y.Z`). `check.sh`
-enforces that the four fields agree.
+enforces that the five fields agree.
 
 ### Evals
 
